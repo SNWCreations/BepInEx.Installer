@@ -1,0 +1,339 @@
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
+using Avalonia.Threading;
+using BepInEx.Installer.ViewModels;
+using System.ComponentModel;
+using System.Diagnostics;
+
+namespace BepInEx.Installer.Views;
+
+public partial class DetailsView : UserControl
+{
+    public DetailsViewModel? Model => (DetailsViewModel?)DataContext;
+
+    public DetailsView()
+    {
+        InitializeComponent();
+    }
+
+    protected override void OnUnloaded(RoutedEventArgs e)
+    {
+        base.OnUnloaded(e);
+
+        if (Model == null)
+            return;
+
+        Model.Game.PropertyChanged -= PropertyChangedHandler;
+    }
+
+    private void PropertyChangedHandler(object? sender, PropertyChangedEventArgs change)
+    {
+        if (change.PropertyName == "BepInExVersion")
+        {
+            UpdateVersionInfo();
+        }
+    }
+
+    protected override async void OnDataContextChanged(EventArgs e)
+    {
+        base.OnDataContextChanged(e);
+
+        if (Model == null)
+            return;
+
+#if LINUX
+        ShowLinuxInstructions.IsVisible = Model.Game.BepInExInstalled;
+#elif OSX
+        ShowMacOSInstructions.IsVisible = Model.Game.BepInExInstalled;
+#endif
+
+        Model.Game.PropertyChanged += PropertyChangedHandler;
+
+        UpdateVersionList();
+
+        if (!await BepInExManager.Init())
+        {
+            Model.Offline = true;
+            DialogBox.ShowError("Failed to fetch BepInEx releases. Ensure you're online.");
+        }
+    }
+
+    private void NightlyToggleHandler(object sender, RoutedEventArgs args)
+    {
+        UpdateVersionList();
+    }
+
+    public void UpdateVersionList()
+    {
+        if (Model == null)
+            return;
+
+        var all = BepInExManager.Versions.Where(x => x.GetDownloadUrl(Model.Game.Arch, Model.Game.GameType) != null).ToList();
+
+        List<BepInExVersion> filtered;
+        if (NightlyCheck.IsChecked == true)
+        {
+            filtered = all;
+        }
+        else
+        {
+            filtered = all.Where(x => !x.IsBleeding || x.IsLocalPath).ToList();
+            // If no stable versions available (e.g. IL2CPP games), auto-include BE versions
+            if (filtered.Count == 0 && all.Count > 0)
+            {
+                filtered = all;
+                NightlyCheck.IsChecked = true;
+            }
+        }
+
+        VersionCombobox.ItemsSource = filtered;
+        VersionCombobox.SelectedIndex = 0;
+    }
+
+    private void BackClickHandler(object sender, RoutedEventArgs args)
+    {
+        if (Model == null)
+            return;
+
+        if (Model.LinuxInstructions)
+        {
+            Model.LinuxInstructions = false;
+            return;
+        }
+
+        if (Model.MacOSInstructions)
+        {
+            Model.MacOSInstructions = false;
+            return;
+        }
+
+        if (Model.Installing)
+            return;
+
+        MainWindow.Instance.ShowMainView();
+    }
+
+    private void VersionSelectHandler(object? sender, SelectionChangedEventArgs args)
+    {
+        UpdateVersionInfo();
+    }
+
+    public void UpdateVersionInfo()
+    {
+        if (Model == null || VersionCombobox.SelectedItem == null)
+            return;
+
+        BepInExIcon.Opacity = Model.Game.BepInExInstalled ? 1 : 0.3;
+
+        if (Model.Game.BepInExVersion == null)
+        {
+            InstallButton.Content = "Install";
+            return;
+        }
+
+        var comp = ((BepInExVersion)VersionCombobox.SelectedItem).Version.CompareSortOrderTo(Model.Game.BepInExVersion);
+
+        InstallButton.Content = comp switch
+        {
+            < 0 => "Downgrade",
+            0 => "Reinstall",
+            > 0 => "Upgrade"
+        };
+    }
+
+    private void InstallHandler(object sender, RoutedEventArgs args)
+    {
+        if (Model == null || !Model.Game.Validate(out _))
+        {
+            MainWindow.Instance.ShowMainView();
+            return;
+        }
+
+        if (AskForElevation())
+            return;
+
+        Model.Installing = true;
+        ShowLinuxInstructions.IsVisible = false;
+        ShowMacOSInstructions.IsVisible = false;
+
+        _ = BepInExManager.InstallAsync(Model.Game.Dir, Model.Game.BepInExInstalled && !KeepFilesCheck.IsChecked!.Value,
+            (BepInExVersion)VersionCombobox.SelectedItem!, Model.Game.Arch, Model.Game.GameType,
+            (progress, newStatus) => Dispatcher.UIThread.Post(() => OnInstallProgress(progress, newStatus)),
+            (errorMessage) => Dispatcher.UIThread.Post(() => OnOperationFinished(errorMessage)));
+    }
+
+    public bool AskForElevation()
+    {
+        var tempPath = Path.Combine(Model!.Game.Dir, "bepinex.tmp");
+        try
+        {
+            using var file = File.Create(tempPath);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            DialogBox.ShowConfirmation(
+                "The installation of BepInEx on this game may require elevated privileges.\nWould you like to restart with elevated privileges?",
+                Program.RestartWithElevatedPrivileges);
+
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+
+        try
+        {
+            File.Delete(tempPath);
+        }
+        catch { }
+
+        return false;
+    }
+
+    private void OnInstallProgress(double progress, string? newStatus)
+    {
+        if (newStatus != null)
+            InstallStatus.Text = newStatus;
+
+        Progress.Value = progress * 100;
+        BepInExIcon.Opacity = progress * 0.7 + 0.3;
+    }
+
+    private void OnOperationFinished(string? errorMessage, bool addedLocalBuild = false)
+    {
+        if (Model == null)
+            return;
+
+        Model.Installing = false;
+
+#if LINUX
+        ShowLinuxInstructions.IsVisible = Model.Game.BepInExInstalled;
+#elif OSX
+        ShowMacOSInstructions.IsVisible = Model.Game.BepInExInstalled;
+#endif
+
+        if (errorMessage != null)
+        {
+            DialogBox.ShowError(errorMessage);
+            return;
+        }
+
+        var currentBepInExVersion = Model.Game.BepInExVersion;
+        Model.Game.Validate(out errorMessage);
+        if (errorMessage != null)
+        {
+            DialogBox.ShowError(errorMessage);
+            return;
+        }
+
+        if (addedLocalBuild)
+            return;
+
+        var isInstall = true;
+        var operationType = Model.Game.BepInExInstalled ? "Installed" : "Uninstalled";
+        if (Model.Game.BepInExInstalled
+            && Model.Game.BepInExVersion != null
+            && currentBepInExVersion != null)
+        {
+            var comp = Model.Game.BepInExVersion.CompareSortOrderTo(currentBepInExVersion);
+            isInstall = comp == 0;
+            operationType = comp switch
+            {
+                > 0 => "Upgraded",
+                0 => "Reinstalled",
+                < 0 => "Downgraded"
+            };
+        }
+
+        DialogBox.ShowNotice("SUCCESS!", $"Successfully {operationType}{((!Model.Game.BepInExInstalled || isInstall) ? string.Empty : " to")}\nBepInEx v{(Model.Game.BepInExInstalled ? Model.Game.BepInExVersion : currentBepInExVersion)}");
+    }
+
+    private void OpenDirHandler(object sender, RoutedEventArgs args)
+    {
+        if (Model == null)
+            return;
+
+        InstallerUtils.OpenFolderInExplorer(Model.Game.Dir);
+    }
+
+    private void UninstallHandler(object sender, RoutedEventArgs args)
+    {
+        if (Model == null || !Model.Game.Validate(out _))
+        {
+            MainWindow.Instance.ShowMainView();
+            return;
+        }
+
+        if (!Model.Game.BepInExInstalled || AskForElevation())
+            return;
+
+        var error = BepInExManager.Uninstall(Model.Game.Dir, !KeepFilesCheck.IsChecked!.Value);
+
+        OnOperationFinished(error);
+    }
+
+    private async void SelectZipHandler(object sender, TappedEventArgs args)
+    {
+        if (Model == null)
+            return;
+
+        var topLevel = TopLevel.GetTopLevel(this)!;
+        var files = await topLevel.StorageProvider.OpenFilePickerAsync(new()
+        {
+            Title = "Select a zipped BepInEx version...",
+            AllowMultiple = false,
+            FileTypeFilter =
+            [
+                new("ZIP Archive")
+                {
+                    Patterns = [ "*.zip" ]
+                }
+            ]
+        });
+
+        if (files.Count is 0 or > 1)
+            return;
+
+        var path = files[0].Path.LocalPath;
+
+        Model.Installing = true;
+        ShowLinuxInstructions.IsVisible = false;
+
+        _ = Task.Run(() => BepInExManager.SetLocalZip(path,
+            (progress, newStatus) => Dispatcher.UIThread.Post(() => OnInstallProgress(progress, newStatus)),
+            (errorMessage) => Dispatcher.UIThread.Post(() =>
+            {
+                if (errorMessage == null)
+                {
+                    var ver = BepInExManager.Versions[0];
+                    var downloadUrl = ver.GetDownloadUrl(Model.Game.Arch, Model.Game.GameType);
+                    if (downloadUrl == null)
+                    {
+                        DialogBox.ShowError($"The selected version does not support the architecture/game type of the current game: {Model.Game.Arch} / {Model.Game.GameType}");
+                    }
+                }
+
+                OnOperationFinished(errorMessage, true);
+                UpdateVersionList();
+            })));
+    }
+
+    private void ShowLinuxInstructionsHandler(object sender, TappedEventArgs args)
+    {
+        if (Model == null)
+            return;
+
+        Model.LinuxInstructions = true;
+    }
+
+    private void ShowMacOSInstructionsHandler(object sender, TappedEventArgs args)
+    {
+        if (Model == null)
+            return;
+
+        Model.MacOSInstructions = true;
+    }
+}

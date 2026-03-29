@@ -1,20 +1,13 @@
-<p>
-  <a href="#"><img height=80 src="https://raw.githubusercontent.com/LavaGang/MelonLoader.Installer/master/Resources/ML_Icon.png"></a>
-  <a href="#"><img height=50 src="https://raw.githubusercontent.com/LavaGang/MelonLoader.Installer/master/Resources/ML_Text.png"></a>
-</p>
+# BepInEx Installer
 
-# MelonLoader Installer
-<a href="https://github.com/LavaGang/MelonLoader.Installer/releases/latest/download/MelonLoader.Installer.exe"><img src="https://img.shields.io/github/downloads/LavaGang/MelonLoader.Installer/latest/MelonLoader.Installer.exe?style=for-the-badge&label=Download%20Latest%20for%20Windows"></a>
-<a href="https://github.com/LavaGang/MelonLoader.Installer/releases/latest/download/MelonLoader.Installer.Linux"><img src="https://img.shields.io/github/downloads/LavaGang/MelonLoader.Installer/latest/MelonLoader.Installer.Linux?style=for-the-badge&label=Download%20Latest%20for%20Linux"></a>
-<a href="https://github.com/LavaGang/MelonLoader.Installer/releases/latest/download/MelonLoader.Installer.MacOS.zip"><img src="https://img.shields.io/github/downloads/LavaGang/MelonLoader.Installer/latest/MelonLoader.Installer.MacOS.zip?style=for-the-badge&label=Download%20Latest%20for%20MacOS"></a>
+A cross-platform installer for [BepInEx](https://github.com/BepInEx/BepInEx), supporting both BepInEx 5.x (Mono) and 6.x (IL2CPP) Unity games.
 
-The Official Dedicated Installer for [MelonLoader](https://github.com/LavaGang/MelonLoader).
+Adapted from [MelonLoader.Installer](https://github.com/LavaGang/MelonLoader.Installer) by Lava Gang.
 
-### Join our official Discord server
-<a href="https://discord.gg/2Wn3N2P"><img src="https://img.shields.io/discord/663449315876012052?label=discord&style=for-the-badge&color=blueviolet"></a>
+Application background texture is not replaced because there is currently no proper image.
 
 ## How does it work?
-The installer should automatically list installed Unity games on your machine.
+The installer automatically lists installed Unity games on your machine and detects whether they use Mono or IL2CPP.
 
 ### Supported game launchers on Windows
 - Steam
@@ -31,38 +24,35 @@ The installer should automatically list installed Unity games on your machine.
 ### Games from unsupported launchers
 If the game you're trying to mod isn't listed, you can locate it manually by clicking on the `Add Game Manually` button.
 
-### MelonLoader Installation
-To install MelonLoader, click on the game you wish to mod. Next, select your preferred version and hit the big `Install` button.
+### BepInEx Installation
+Click on the game you wish to mod, select your preferred version, and hit the `Install` button.
 
-### Nightly builds
-> *We strongly advise against enabling Nightly builds unless you know what you're doing.*
+### Bleeding-edge builds
+> *We strongly advise against enabling bleeding-edge builds unless you know what you're doing.*
 
-Nightly builds are bleeding-edge builds, generated right after any changes are made to the project. They can be enabled with the switch under the version selection menu.
+Bleeding-edge builds are development builds from [BepInBuilds](https://builds.bepinex.dev/projects/bepinex_be). They can be enabled with the toggle under the version selection menu.
 
-## Contribution
-Contributions to this project are welcome! If you wish to contribute, please adhere to the following guidelines:
-
-### Building the Project:
-Ensure you have the .NET 9.0 SDK installed on your machine.  
-You can build the project locally using the following command:
+## Building the Project
+Ensure you have the .NET 9.0 SDK installed on your machine.
 ```bash
 dotnet publish
 ```
 
-### Pull Requests:
-All pull requests should be made towards the `development` branch.
-The master branch contains the source code for the stable release and is protected to ensure stability.
+### Versioning
+This fork uses the tag convention `a.b.c+MLI.x.y.z`, where `a.b.c` is the fork version and `x.y.z` is the upstream MelonLoader.Installer version. For example: `1.0.0+MLI.6.2.2`.
 
-## LICENSING & CREDITS:
-MelonLoader.Installer is licensed under the Apache License, Version 2.0. See [LICENSE](https://github.com/LavaGang/MelonLoader.Installer/blob/master/LICENSE.md) for the full License.
+### Pull Requests
+All pull requests should be made towards the `fork-dev` branch because we're fork.
 
-### Third-party libraries used:
-- [Avalonia](https://avaloniaui.net/) is licensed under the MIT License. See [LICENSE](https://github.com/AvaloniaUI/Avalonia/blob/master/licence.md) for the full License.
-- [Gameloop.Vdf](https://github.com/shravan2x/Gameloop.Vdf) is licensed under the MIT License. See [LICENSE](https://github.com/shravan2x/Gameloop.Vdf/blob/master/LICENSE) for the full license.
+## LICENSING & CREDITS
 
-### External tools downloaded:
-- [MelonLoader](https://github.com/LavaGang/MelonLoader) is licensed under the Apache License, Version 2.0. See [LICENSE](https://github.com/LavaGang/MelonLoader/blob/master/LICENSE.md) for the full License.
+BepInEx.Installer is licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE.md) for the full License.
 
-<br>
+Based on [MelonLoader.Installer](https://github.com/LavaGang/MelonLoader.Installer) by Lava Gang, licensed under the Apache License, Version 2.0.
 
-> See [MelonLoader Wiki](https://melonwiki.xyz/#/credits) for the full Credits.
+### Third-party libraries used
+- [Avalonia](https://avaloniaui.net/) is licensed under the MIT License.
+- [Gameloop.Vdf](https://github.com/shravan2x/Gameloop.Vdf) is licensed under the MIT License.
+
+### External tools downloaded
+- [BepInEx](https://github.com/BepInEx/BepInEx) is licensed under the LGPL-2.1 License.

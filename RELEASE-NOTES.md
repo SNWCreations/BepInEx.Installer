@@ -1,7 +1,6 @@
-## What's Changed:
-* 
+Initial release of BepInEx Installer, adapted from MelonLoader Installer.
 
-## Contributors:
-* 
-
-**Full Changelog**: [4.2.1...4.2.2](<https://github.com/LavaGang/MelonLoader.Installer/compare/4.2.1...4.2.2>)
+- Support for BepInEx 5.x (Mono) stable releases from GitHub
+- Support for BepInEx 6.x (Mono & IL2CPP) bleeding-edge builds from BepInBuilds
+- Auto-detection of game type (Mono vs IL2CPP)
+- Cross-platform support (Windows, Linux, macOS)

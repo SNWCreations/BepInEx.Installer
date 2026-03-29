@@ -18,26 +18,26 @@ jobs:
       - name: Download Windows x64 Artifact
         uses: actions/download-artifact@v6
         with:
-          name: MelonLoader.Installer
+          name: BepInEx.Installer
           path: ./compiled_release
-        
+
       - name: Download Linux x64 Artifact
         uses: actions/download-artifact@v6
         with:
-          name: MelonLoader.Installer.Linux
+          name: BepInEx.Installer.Linux
           path: ./compiled_release
-        
+
       - name: Download MacOS Artifact
         uses: actions/download-artifact@v6
         with:
-          name: MelonLoader.Installer.MacOS
+          name: BepInEx.Installer.MacOS
           path: ./compiled_release/macos
-          
+
       - name: Package MacOS into Zip Archive
         run: |
           cd compiled_release/macos
-          zip -r ../MelonLoader.Installer.MacOS.zip  ./
-          
+          zip -r ../BepInEx.Installer.MacOS.zip  ./
+
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
@@ -45,6 +45,6 @@ jobs:
           tag: ${{ inputs.TAG }}
           release_name: ${{ inputs.RELEASE_NAME }}
           files: |
-            compiled_release/MelonLoader.Installer.exe
-            compiled_release/MelonLoader.Installer.Linux
-            compiled_release/MelonLoader.Installer.MacOS.zip
+            compiled_release/BepInEx.Installer.exe
+            compiled_release/BepInEx.Installer.Linux
+            compiled_release/BepInEx.Installer.MacOS.zip

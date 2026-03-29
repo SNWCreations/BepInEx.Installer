@@ -1,0 +1,101 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:vm="clr-namespace:BepInEx.Installer.ViewModels"
+    mc:Ignorable="d" d:DesignWidth="450" d:DesignHeight="650"
+    x:Class="BepInEx.Installer.Views.DetailsView"
+    x:DataType="vm:DetailsViewModel">
+    <Grid RowDefinitions="Auto, *">
+        <Button Grid.Row="0" IsEnabled="{Binding !Installing}" Click="BackClickHandler"
+                FontSize="20" Background="Transparent" Content="←" FontWeight="Bold" Foreground="Gray"
+                HorizontalContentAlignment="Center" />
+        
+        <Grid Grid.Row="1" RowDefinitions="auto, *, 80, 60, auto, *, 80, auto, 2*, auto, auto, 30, 70, auto, auto, *" IsVisible="{Binding !LinuxInstructions}">
+        <Border Grid.Row="2" ClipToBounds="True" CornerRadius="20" HorizontalAlignment="Center">
+            <Image Source="{Binding Game.Icon}" />
+        </Border>
+        <TextBlock Grid.Row="3" HorizontalAlignment="Center" VerticalAlignment="Center"
+            FontSize="22" Text="{Binding Game.Name}" />
+        <Grid Grid.Row="4" ColumnDefinitions="*, auto" IsEnabled="{Binding !Installing}">
+            <TextBox Grid.Column="0" Foreground="Gray" Text="{Binding Game.Dir}" IsReadOnly="True"
+                Focusable="False" SelectionBrush="#222" Background="Transparent" BorderThickness="0" />
+            <Button Click="OpenDirHandler" Grid.Column="1" Margin="3">📂</Button>
+        </Grid>
+        <Image Name="BepInExIcon" Grid.Row="6" Source="/Assets/icon.ico" />
+        <TextBlock Grid.Row="7" HorizontalAlignment="Center" FontSize="18" Foreground="#7FFF"
+            Text="{Binding Game.BepInExStatusText}" />
+        <TextBlock Grid.Row="9" HorizontalAlignment="Center" Foreground="#BFFF">Select a version</TextBlock>
+        <ComboBox SelectionChanged="VersionSelectHandler" IsEnabled="{Binding EnableSettings}"
+            Name="VersionCombobox" Grid.Row="10" Margin="5" HorizontalAlignment="Center"
+            SelectedIndex="0" MaxDropDownHeight="150" />
+        <TextBlock Grid.Row="11" Tapped="SelectZipHandler" HorizontalAlignment="Center" IsEnabled="{Binding EnableSettings}"
+            Foreground="Gray" TextDecorations="Underline" FontSize="13" Cursor="Hand">Or select a
+            zipped version</TextBlock>
+        <StackPanel Grid.Row="12" IsEnabled="{Binding !Installing}">
+            <CheckBox Name="NightlyCheck" IsEnabled="{Binding EnableSettings}"
+                ToolTip.Tip="Enables bleeding-edge builds. ONLY ENABLE IF YOU KNOW WHAT YOU'RE DOING!"
+                Click="NightlyToggleHandler" HorizontalAlignment="Center">Enable Nightly builds</CheckBox>
+            <CheckBox Name="KeepFilesCheck"
+                ToolTip.Tip="Keep plugins, patchers, and config when uninstalling."
+                HorizontalAlignment="Center"
+                IsVisible="{Binding Game.BepInExInstalled}" IsChecked="True">Keep plugins and settings</CheckBox>
+        </StackPanel>
+        <Grid Grid.Row="13" Margin="10" Width="300" HorizontalAlignment="Center">
+            <Grid IsVisible="{Binding !Installing}" ColumnDefinitions="*, auto">
+                <Button Click="InstallHandler" IsEnabled="{Binding !Offline}" Name="InstallButton" Grid.Column="0"
+                    HorizontalAlignment="Stretch" Background="#383" Height="40"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                    FontSize="18">Install</Button>
+                <Button Click="UninstallHandler" Margin="10 0 0 0" Grid.Column="1"
+                    IsVisible="{Binding Game.BepInExInstalled}" HorizontalAlignment="Stretch"
+                    Background="#833" Height="40" HorizontalContentAlignment="Center"
+                    VerticalContentAlignment="Center" FontSize="18">Uninstall</Button>
+            </Grid>
+            <Grid IsVisible="{Binding Installing}">
+                <ProgressBar Name="Progress" Height="40" Background="#4383" Foreground="#383" />
+                <TextBlock Name="InstallStatus" HorizontalAlignment="Center"
+                    VerticalAlignment="Center" Opacity="0.7" FontSize="14" />
+            </Grid>
+        </Grid>
+        
+        <TextBlock Name="ShowLinuxInstructions" IsEnabled="{Binding !Installing}" Grid.Row="14" Tapped="ShowLinuxInstructionsHandler" HorizontalAlignment="Center" Foreground="Gray" TextDecorations="Underline" FontSize="13" Cursor="Hand" IsVisible="False">
+            How do I start BepInEx?
+        </TextBlock>
+		<TextBlock Name="ShowMacOSInstructions" IsEnabled="{Binding !Installing}" Grid.Row="14" Tapped="ShowMacOSInstructionsHandler" HorizontalAlignment="Center" Foreground="Gray" TextDecorations="Underline" FontSize="13" Cursor="Hand" IsVisible="False">
+			How do I start BepInEx?
+		</TextBlock>
+    </Grid>
+        <Grid Grid.Row="1" Margin="30" RowDefinitions="auto, *" IsVisible="{Binding LinuxInstructions}">
+            <TextBlock Grid.Row="0" FontSize="25" Margin="0 0 0 20">Linux Launch Instructions</TextBlock>
+                    <StackPanel Orientation="Vertical" IsVisible="{Binding !Game.IsLinux}" Grid.Row="1">
+                        <TextBlock TextWrapping="Wrap">In order to start BepInEx under Wine/Proton, you'll need to add a winhttp DLL override:</TextBlock>
+                        <TextBox Margin="0 4 0 10" BorderBrush="Transparent" IsReadOnly="True">WINEDLLOVERRIDES="winhttp=n,b"</TextBox>
+                        <TextBlock TextWrapping="Wrap">On Steam (Proton), you can set the launch options to:</TextBlock>
+                        <TextBox Margin="0 4 0 10" BorderBrush="Transparent" IsReadOnly="True">WINEDLLOVERRIDES="winhttp=n,b" %command%</TextBox>
+                        <TextBlock TextWrapping="Wrap" Margin="0 10 0 0" Foreground="Gray" FontSize="12">Alternatively, use protontricks to add the winhttp override via winecfg.</TextBlock>
+                    </StackPanel>
+                    <StackPanel Orientation="Vertical" IsVisible="{Binding Game.IsLinux}" Grid.Row="1">
+                        <TextBlock TextWrapping="Wrap">In order to start BepInEx on native Linux, use the run_bepinex.sh script:</TextBlock>
+                        <TextBox Margin="0 4 0 10" BorderBrush="Transparent" IsReadOnly="True">chmod u+x run_bepinex.sh &amp;&amp; ./run_bepinex.sh</TextBox>
+                        <TextBlock TextWrapping="Wrap">On Steam, you can set the launch options to:</TextBlock>
+                        <TextBox Name="LdSteamLaunchOptions" Margin="0 4 0 10" BorderBrush="Transparent" IsReadOnly="True">./run_bepinex.sh %command%</TextBox>
+                    </StackPanel>
+        </Grid>
+		<Grid Grid.Row="1" Margin="30" RowDefinitions="auto, *" IsVisible="{Binding MacOSInstructions}">
+			<TextBlock Grid.Row="0" FontSize="25" Margin="0 0 0 20">MacOS Launch Instructions</TextBlock>
+			<StackPanel Orientation="Vertical" IsVisible="{Binding !Game.IsMacOS}" Grid.Row="1">
+				<TextBlock TextWrapping="Wrap">In order to start BepInEx under Wine, you'll need to add a winhttp DLL override:</TextBlock>
+				<TextBox Margin="0 4 0 10" BorderBrush="Transparent" IsReadOnly="True">WINEDLLOVERRIDES="winhttp=n,b"</TextBox>
+				<TextBlock TextWrapping="Wrap">On Steam, you can set the launch options to:</TextBlock>
+				<TextBox Margin="0 4 0 10" BorderBrush="Transparent" IsReadOnly="True">WINEDLLOVERRIDES="winhttp=n,b" %command%</TextBox>
+			</StackPanel>
+			<StackPanel Orientation="Vertical" IsVisible="{Binding Game.IsMacOS}" Grid.Row="1">
+				<TextBlock TextWrapping="Wrap">In order to start BepInEx on native macOS, use the run_bepinex.sh script:</TextBlock>
+				<TextBox Margin="0 4 0 10" BorderBrush="Transparent" IsReadOnly="True">chmod u+x run_bepinex.sh &amp;&amp; ./run_bepinex.sh</TextBox>
+				<TextBlock TextWrapping="Wrap">On Steam, you can set the launch options to:</TextBlock>
+				<TextBox Name="DylibSteamLaunchOptions" Margin="0 4 0 10" BorderBrush="Transparent" IsReadOnly="True">"&lt;PWD&gt;/run_bepinex.sh" %command%</TextBox>
+			</StackPanel>
+		</Grid>
+    </Grid>
+</UserControl>
