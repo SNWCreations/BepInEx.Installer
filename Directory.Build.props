@@ -1,6 +1,6 @@
 <Project>
     <PropertyGroup>
-        <BaseVersion>1.0.0</BaseVersion> <!-- This should be adjusted after every release -->
+        <BaseVersion>1.0.1</BaseVersion> <!-- This should be adjusted after every release -->
         <UpstreamVersion>4.2.2</UpstreamVersion> <!-- Upstream MelonLoader.Installer version -->
         <BuildNumber>0</BuildNumber>
         <Version>$(BaseVersion).$(BuildNumber)</Version>
