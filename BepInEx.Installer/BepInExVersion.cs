@@ -1,6 +1,8 @@
 ﻿using Semver;
 using System.Diagnostics;
 using System.Reflection.PortableExecutable;
+using ELF = ELFSharp.ELF;
+using MachO = ELFSharp.MachO;
 
 namespace BepInEx.Installer;
 
@@ -116,37 +118,72 @@ public class BepInExVersion
 
     public static Architecture ReadFromPE(string filePath)
     {
-        using var fs = File.OpenRead(filePath);
-        var pe = new PEReader(fs);
-        Architecture architecture = pe.PEHeaders.CoffHeader.Machine switch
+        try
         {
-            Machine.I386 => Architecture.WindowsX86,
-            Machine.Amd64 => Architecture.WindowsX64,
-            _ => Architecture.Unknown
-        };
-        pe.Dispose();
-        fs.Dispose();
-        return architecture;
+            using var fs = File.OpenRead(filePath);
+            var pe = new PEReader(fs);
+            Architecture architecture = pe.PEHeaders.CoffHeader.Machine switch
+            {
+                Machine.I386 => Architecture.WindowsX86,
+                Machine.Amd64 => Architecture.WindowsX64,
+                _ => Architecture.Unknown
+            };
+            pe.Dispose();
+            fs.Dispose();
+            return architecture;
+        }
+        catch { }
+        return Architecture.Unknown;
+    }
+
+    public static Architecture ReadFromELF(string filePath)
+    {
+        try
+        {
+            return ELF.ELFReader.CheckELFType(filePath) switch
+            {
+                ELF.Class.Bit32 => Architecture.LinuxX86,
+                ELF.Class.Bit64 => Architecture.LinuxX64,
+                _ => Architecture.Unknown,
+            };
+        }
+        catch { }
+        return Architecture.Unknown;
+    }
+
+    public static Architecture ReadFromMachO(string filePath)
+    {
+        try
+        {
+            using var fs = File.OpenRead(filePath);
+            return MachO.MachOReader.TryLoadFat(fs, true, out var machOs) switch
+            {
+                MachO.MachOResult.OK => machOs[0].Machine switch
+                {
+                    MachO.Machine.X86_64 => Architecture.MacOSX64,
+                    MachO.Machine.Arm64 => Architecture.MacOSArm64,
+                    _ => Architecture.Unknown
+                },
+                MachO.MachOResult.FatMachO =>
+                    machOs.Any(x => x.Machine == MachO.Machine.X86_64)
+                        ? Architecture.MacOSX64
+                        : machOs.Any(x => x.Machine == MachO.Machine.Arm64)
+                            ? Architecture.MacOSArm64
+                            : Architecture.Unknown,
+                _ => Architecture.Unknown
+            };
+        }
+        catch { }
+        return Architecture.Unknown;
     }
 
     private static void ReadArchitecture(string filePath, out Architecture architecture)
     {
-        string proxyExt = Path.GetExtension(filePath);
-
-        bool isSO = proxyExt == ".so";
-        if (isSO)
+        architecture = Path.GetExtension(filePath) switch
         {
-            architecture = Architecture.LinuxX64;
-            return;
-        }
-
-        bool isDylib = proxyExt == ".dylib";
-        if (isDylib)
-        {
-            architecture = Architecture.MacOSX64;
-            return;
-        }
-
-        architecture = ReadFromPE(filePath);
+            ".so" => ReadFromELF(filePath),
+            ".dylib" => ReadFromMachO(filePath),
+            _ => ReadFromPE(filePath)
+        };
     }
 }

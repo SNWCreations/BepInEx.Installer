@@ -50,9 +50,9 @@ BepInEx.Installer is licensed under the Apache License, Version 2.0. See [LICENS
 
 Based on [MelonLoader.Installer](https://github.com/LavaGang/MelonLoader.Installer) by Lava Gang, licensed under the Apache License, Version 2.0.
 
-### Third-party libraries used
-- [Avalonia](https://avaloniaui.net/) is licensed under the MIT License.
-- [Gameloop.Vdf](https://github.com/shravan2x/Gameloop.Vdf) is licensed under the MIT License.
+### Third-party libraries used:
+- [Avalonia](https://avaloniaui.net/) is licensed under the MIT License. See [LICENSE](https://github.com/AvaloniaUI/Avalonia/blob/master/licence.md) for the full License.
+- [Gameloop.Vdf](https://github.com/shravan2x/Gameloop.Vdf) is licensed under the MIT License. See [LICENSE](https://github.com/shravan2x/Gameloop.Vdf/blob/master/LICENSE) for the full license.
 
 ### External tools downloaded
 - [BepInEx](https://github.com/BepInEx/BepInEx) is licensed under the LGPL-2.1 License.
