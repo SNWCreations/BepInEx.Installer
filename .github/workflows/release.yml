@@ -5,11 +5,12 @@ run-name: ${{ github.ref_name }} | Release
 on:
   push:
     tags:
-      - '*.*.*+MLI.*.*.*'
+      - '**'
 
 jobs:
   build:
     name: Build
+    if: contains(github.ref_name, '+MLI.')
     uses: ./.github/workflows/compile_all.yml
     with:
       VERSION: ${{ github.ref_name }}
